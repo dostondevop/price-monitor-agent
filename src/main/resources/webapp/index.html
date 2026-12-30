@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Price Monitor</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #0f1115);
+    --bg2: var(--tg-theme-secondary-bg-color, #171a21);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-secondary-bg-color, #1b1f27));
+    --text: var(--tg-theme-text-color, #eef1f6);
+    --hint: var(--tg-theme-hint-color, #8b93a3);
+    --link: var(--tg-theme-link-color, #5aa9ff);
+    --btn: var(--tg-theme-button-color, #3b82f6);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --green: #22c55e;
+    --red: #f97362;
+    --amber: #f5b544;
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  button, input, select { font: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 12px 6px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .top h1 { font-size: 18px; margin: 0; font-weight: 650; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .count { color: var(--hint); font-weight: 400; font-size: 14px; }
+  .search { margin-top: 8px; display: flex; gap: 8px; }
+  .search input { flex: 1; min-width: 0; background: var(--bg2); border: 0; border-radius: 10px; padding: 9px 12px; outline: none; }
+  .search select { background: var(--bg2); border: 0; border-radius: 10px; padding: 9px 8px; max-width: 46%; outline: none; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 0; background: var(--bg2); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+  .chip .n { color: var(--hint); margin-left: 4px; }
+  .chip.on { background: var(--btn); color: var(--btn-text); }
+  .chip.on .n { color: color-mix(in srgb, var(--btn-text) 75%, transparent); }
+  .chip.deal.on { background: var(--green); color: #06210f; }
+  .chip.deal.on .n { color: #0b3a1c; }
+  .seg { display: flex; gap: 4px; margin-top: 6px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--hint); padding: 5px 0; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .seg button.on { background: var(--bg2); color: var(--text); font-weight: 600; }
+
+  main { padding: 10px 10px 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+  .card { background: var(--card); border-radius: var(--radius); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; position: relative; }
+  .card:active { transform: scale(.985); }
+  .ph { aspect-ratio: 1 / 1; background: #fff; display: flex; align-items: center; justify-content: center; position: relative; }
+  .ph img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+  .ph .bag { font-size: 42px; opacity: .35; }
+  .card.out .ph img { filter: grayscale(.85); opacity: .55; }
+  .badges { position: absolute; left: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .badge { font-size: 11.5px; font-weight: 650; padding: 3px 7px; border-radius: 7px; background: #111827cc; color: #fff; }
+  .badge.deal { background: var(--green); color: #06210f; }
+  .badge.out { background: #6b7280; }
+  .badge.warn { background: var(--amber); color: #2a1a00; }
+  .id { position: absolute; right: 6px; top: 6px; font-size: 11px; color: #555; background: #ffffffd9; border-radius: 6px; padding: 2px 6px; }
+  .body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .title { font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .variant { font-size: 12px; color: var(--hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .price { font-size: 17px; font-weight: 700; margin-top: auto; padding-top: 4px; }
+  .price small { font-size: 12px; font-weight: 500; color: var(--hint); }
+  .change { font-size: 12.5px; }
+  .change.down { color: var(--green); }
+  .change.up { color: var(--red); }
+  .change s { color: var(--hint); margin-left: 4px; }
+  .meta { font-size: 12px; color: var(--hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { text-align: center; color: var(--hint); padding: 48px 16px; }
+  .empty b { color: var(--text); display: block; font-size: 16px; margin-bottom: 6px; }
+
+  /* detail sheet */
+  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20; overflow-y: auto; transform: translateY(100%); transition: transform .22s ease; }
+  .sheet.open { transform: none; }
+  .sheet .hero { background: #fff; display: flex; align-items: center; justify-content: center; height: 42vh; max-height: 360px; position: relative; }
+  .sheet .hero img { max-width: 100%; max-height: 100%; object-fit: contain; padding: 14px; }
+  .close { position: absolute; top: 10px; left: 10px; border: 0; background: #111827b3; color: #fff; border-radius: 999px; width: 34px; height: 34px; font-size: 18px; cursor: pointer; }
+  .sec { padding: 12px 14px; }
+  .sec h2 { font-size: 17px; margin: 0 0 4px; font-weight: 650; line-height: 1.3; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row span:first-child { color: var(--hint); }
+  .row span:last-child { text-align: right; }
+  .bigprice { font-size: 26px; font-weight: 750; margin: 6px 0 2px; }
+  .box { background: var(--card); border-radius: var(--radius); padding: 4px 12px; margin-top: 10px; }
+  .dealbox { background: color-mix(in srgb, var(--green) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--green) 45%, transparent); border-radius: var(--radius); padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .chart { background: var(--card); border-radius: var(--radius); margin-top: 10px; padding: 10px 6px 4px; position: relative; }
+  .chart .ttl { font-size: 13px; color: var(--hint); padding: 0 6px 4px; display: flex; justify-content: space-between; }
+  .chart svg { width: 100%; height: 170px; display: block; touch-action: pan-y; }
+  .tip { position: absolute; top: 30px; background: var(--bg2); border-radius: 8px; padding: 4px 8px; font-size: 12px; pointer-events: none; white-space: nowrap; display: none; box-shadow: 0 2px 10px #0006; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1; border: 0; border-radius: 12px; padding: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
+  .btn.sec2 { background: var(--bg2); color: var(--text); }
+  .checks { font-size: 13px; }
+  .checks .row span:last-child { font-variant-numeric: tabular-nums; }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
+  .loading { text-align: center; color: var(--hint); padding: 60px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1 id="heading">Your products <span class="count" id="count"></span></h1></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search products" autocomplete="off">
+    <select id="sort" aria-label="Sort">
+      <option value="ID_DESC">Newest first</option>
+      <option value="ID_ASC">Oldest first</option>
+      <option value="PRICE_ASC">Price: low → high</option>
+      <option value="PRICE_DESC">Price: high → low</option>
+      <option value="NAME_ASC">Name: A → Z</option>
+      <option value="NAME_DESC">Name: Z → A</option>
+      <option value="DROP">Biggest drop</option>
+      <option value="DEAL">Best nasiya</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="seg" id="seg">
+    <button data-v="all" class="on">All</button><button data-v="in">In stock</button><button data-v="out">Sold out</button><button data-v="issues">Problems</button>
+  </div>
+</header>
+<main>
+  <div id="list" class="grid"><div class="loading">Loading…</div></div>
+</main>
+<div class="sheet" id="sheet"></div>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const initData = (tg && tg.initData) || '';
+  const demo = !initData && /[?&]demo\b/.test(location.search);
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('bg_color'); } catch (e) {} }
+
+  const S = { all: [], imgKey: '', user: 0, maxMarkup: 5, q: '', scope: 'all', avail: 'all',
+              sort: localStorage.getItem('pm.sort') || null };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = (v) => v == null ? '—' : Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const unit = (c) => !c || c === 'UZS' ? "so'm" : c;
+  const pct = (a, b) => (b - a) / a * 100;
+  const d = (ms) => new Date(ms);
+  const fmtDay = (ms) => d(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const fmtTime = (ms) => d(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  const dealText = (m) => m == null ? '' : (m <= 0.5 ? '0%' : '+' + (+m).toFixed(1).replace(/\.0$/, '') + '%');
+  const haptic = () => { try { tg && tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+
+  async function api(path) {
+    if (demo) return demoApi(path);
+    const r = await fetch(path, { headers: { 'X-Init-Data': initData } });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('HTTP ' + r.status));
+    return r.json();
+  }
+  const img = (p) => demo ? p.demoImg : ('api/img/' + p.id + '?u=' + S.user + '&k=' + S.imgKey);
+
+  // ---------------------------------------------------------------- list
+  function scopeOf(p) { return S.scope === 'all' ? true : S.scope === 'deals' ? p.dealMarkup != null : p.shop === S.scope; }
+  function availOf(p) {
+    if (S.avail === 'in') return p.availability !== 'OUT_OF_STOCK' && p.enabled;
+    if (S.avail === 'out') return p.availability === 'OUT_OF_STOCK';
+    if (S.avail === 'issues') return p.failing || !p.enabled;
+    return true;
+  }
+  function matches(p) {
+    if (!S.q) return true;
+    const hay = (p.title + ' ' + (p.variant || '') + ' ' + p.shopName + ' #' + p.id).toLowerCase();
+    return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w.replace(/^#/, '#')));
+  }
+  const change = (p) => p.addedPrice != null && p.price != null && p.addedPrice > 0 ? pct(p.addedPrice, p.price) : null;
+  function sorter(key) {
+    const nullLast = (a, b, f) => (a == null) - (b == null) || (a == null ? 0 : f(a, b));
+    const byId = (a, b) => b.id - a.id;
+    const name = (p) => (p.title || '').trim().toLowerCase();
+    switch (key) {
+      case 'ID_ASC': return (a, b) => a.id - b.id;
+      case 'PRICE_ASC': return (a, b) => nullLast(a.price, b.price, (x, y) => x - y) || byId(a, b);
+      case 'PRICE_DESC': return (a, b) => nullLast(a.price, b.price, (x, y) => y - x) || byId(a, b);
+      case 'NAME_ASC': return (a, b) => name(a).localeCompare(name(b)) || byId(a, b);
+      case 'NAME_DESC': return (a, b) => name(b).localeCompare(name(a)) || byId(a, b);
+      case 'DROP': return (a, b) => nullLast(change(a), change(b), (x, y) => x - y) || byId(a, b);
+      case 'DEAL': return (a, b) => nullLast(a.dealMarkup, b.dealMarkup, (x, y) => x - y) || nullLast(a.nasiya, b.nasiya, (x, y) => x - y) || byId(a, b);
+      default: return byId;
+    }
+  }
+
+  function renderChips() {
+    const shops = {};
+    S.all.forEach(p => { shops[p.shop] = shops[p.shop] || { name: p.shopName, n: 0 }; shops[p.shop].n++; });
+    const deals = S.all.filter(p => p.dealMarkup != null).length;
+    const items = [['all', 'All', S.all.length, ''], ['deals', '💳 Deals', deals, 'deal']]
+      .concat(Object.entries(shops).sort((a, b) => b[1].n - a[1].n || a[1].name.localeCompare(b[1].name))
+        .map(([k, v]) => [k, '🏪 ' + v.name, v.n, '']));
+    $('chips').innerHTML = items.map(([k, label, n, cls]) =>
+      `<button class="chip ${cls} ${S.scope === k ? 'on' : ''}" data-k="${esc(k)}">${esc(label)}<span class="n">${n}</span></button>`).join('');
+  }
+
+  function cardHtml(p) {
+    const ch = change(p);
+    const out = p.availability === 'OUT_OF_STOCK';
+    const badges = [];
+    if (p.dealMarkup != null) badges.push(`<span class="badge deal">💳 ${dealText(p.dealMarkup)} nasiya</span>`);
+    if (out) badges.push('<span class="badge out">Sold out</span>');
+    if (!p.enabled) badges.push('<span class="badge warn">Paused</span>');
+    else if (p.failing) badges.push('<span class="badge warn">⚠ Check failed</span>');
+    const photo = p.hasImage ? `<img loading="lazy" src="${esc(img(p))}" alt="" onerror="this.outerHTML='<span class=&quot;bag&quot;>🛍</span>'">` : '<span class="bag">🛍</span>';
+    return `<div class="card ${out ? 'out' : ''}" data-id="${p.id}">
+      <div class="ph">${photo}<div class="badges">${badges.join('')}</div><span class="id">#${p.id}</span></div>
+      <div class="body">
+        <div class="title">${esc(p.title)}</div>
+        ${p.variant ? `<div class="variant">${esc(p.variant)}</div>` : ''}
+        <div class="price">${money(p.price)} <small>${esc(unit(p.currency))}</small></div>
+        ${ch != null && Math.abs(ch) >= 0.05 ? `<div class="change ${ch < 0 ? 'down' : 'up'}">${ch < 0 ? '▼' : '▲'} ${Math.abs(ch).toFixed(1)}%<s>${money(p.addedPrice)}</s></div>` : ''}
+        <div class="meta">${esc(p.shopName)}${p.nasiya != null ? ' · ' + money(p.nasiya) + '/oy' : ''}</div>
+      </div></div>`;
+  }
+
+  function render() {
+    renderChips();
+    const sort = S.sort || 'ID_DESC';
+    $('sort').value = sort;
+    const list = S.all.filter(p => scopeOf(p) && availOf(p) && matches(p)).sort(sorter(sort));
+    const scopeName = S.scope === 'all' ? 'Your products' : S.scope === 'deals' ? 'Nasiya deals'
+      : (S.all.find(p => p.shop === S.scope) || {}).shopName || S.scope;
+    $('heading').innerHTML = esc(scopeName) + ` <span class="count">${list.length}</span>`;
+    if (!list.length) {
+      $('list').innerHTML = S.scope === 'deals'
+        ? `<div class="empty"><b>No nasiya deals right now</b>A deal is a 3-month nasiya that costs the cash price or at most ${S.maxMarkup}% more. Every check looks again.</div>`
+        : '<div class="empty"><b>Nothing here</b>Try another filter or search.</div>';
+      return;
+    }
+    $('list').innerHTML = list.map(cardHtml).join('');
+  }
+
+  // ---------------------------------------------------------------- detail
+  async function openProduct(id) {
+    haptic();
+    const sheet = $('sheet');
+    sheet.innerHTML = '<div class="loading">Loading…</div>';
+    sheet.classList.add('open');
+    if (tg) { tg.BackButton.show(); }
+    let p;
+    try { p = await api('api/product/' + id); } catch (e) { sheet.innerHTML = `<div class="empty"><b>Could not load</b>${esc(e.message)}</div>`; return; }
+    const ch = change(p);
+    const out = p.availability === 'OUT_OF_STOCK';
+    const hero = p.hasImage ? `<img src="${esc(img(p))}" alt="" onerror="this.outerHTML='<span class=&quot;bag&quot; style=&quot;font-size:64px;opacity:.3&quot;>🛍</span>'">` : '<span class="bag" style="font-size:64px;opacity:.3">🛍</span>';
+    const rows = [
+      ['Shop', esc(p.shopName)],
+      ['Status', out ? '⛔ Sold out' : !p.enabled ? '⏸ Paused' : p.failing ? '⚠️ Last check failed' : '✅ In stock'],
+      ['Added at', p.addedPrice != null ? money(p.addedPrice) + ' ' + unit(p.currency) : '—'],
+      ['30 days', p.min30 != null ? money(p.min30) + ' … ' + money(p.max30) : '—'],
+      ['Nasiya 3 oy', p.nasiya != null ? money(p.nasiya) + ' × 3 = ' + money(p.nasiyaTotal) : '—'],
+      ['Checked', p.checkedAt ? ago(p.checkedAt) : '—'],
+    ];
+    const deal = p.dealMarkup != null
+      ? `<div class="dealbox">💳 <b>${p.dealMarkup <= 0.5 ? '0% nasiya' : 'Good nasiya'}</b>: 3 months cost ${p.dealMarkup <= 0.5 ? 'the cash price' : 'only ' + money(p.nasiyaTotal - p.price) + " so'm (" + dealText(p.dealMarkup) + ') more'}. Shops usually charge ~12%.</div>` : '';
+    sheet.innerHTML = `
+      <div class="hero">${hero}<button class="close" id="close" aria-label="Close">✕</button></div>
+      <div class="sec">
+        <h2>${esc(p.title)}</h2>
+        ${p.variant ? `<div class="variant">${esc(p.variant)}</div>` : ''}
+        <div class="bigprice">${money(p.price)} <small style="font-size:15px;color:var(--hint)">${esc(unit(p.currency))}</small></div>
+        ${ch != null && Math.abs(ch) >= 0.05 ? `<div class="change ${ch < 0 ? 'down' : 'up'}">${ch < 0 ? '▼' : '▲'} ${Math.abs(ch).toFixed(1)}% since added (${money(p.addedPrice)})</div>` : '<div class="change" style="color:var(--hint)">No change since added</div>'}
+        ${deal}
+        <div class="chart" id="chart"></div>
+        <div class="box">${rows.map(r => `<div class="row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>
+        <div class="btns"><a class="btn" id="shop" href="${esc(p.url)}">Open in shop</a><button class="btn sec2" id="close2">Back</button></div>
+        <div class="box checks" style="margin-top:14px">
+          <div class="row"><span><b style="color:var(--text)">Last checks</b></span><span>#${p.id}</span></div>
+          ${(p.checks || []).map(c => `<div class="row"><span>${fmtTime(c.at)}</span><span class="${c.status === 'OK' ? 'ok' : c.status === 'UNAVAILABLE' ? '' : 'bad'}">${c.amount != null ? money(c.amount) : ''} ${c.status === 'OK' ? '✓' : esc((c.error || c.status).toLowerCase().replace(/_/g, ' '))}</span></div>`).join('')}
+        </div>
+      </div>`;
+    drawChart($('chart'), p.history || [], p.currency);
+    $('close').onclick = closeSheet; $('close2').onclick = closeSheet;
+    $('shop').onclick = (e) => { if (tg && tg.openLink) { e.preventDefault(); tg.openLink(p.url); } };
+  }
+  function closeSheet() {
+    $('sheet').classList.remove('open');
+    if (tg) tg.BackButton.hide();
+  }
+
+  function drawChart(el, hist, cur) {
+    if (hist.length < 1) { el.innerHTML = '<div class="ttl"><span>Price history</span><span>no data yet</span></div>'; return; }
+    const now = Date.now();
+    const pts = hist.map(h => [h[0], +h[1]]);
+    pts.push([now, pts[pts.length - 1][1]]);
+    const t0 = pts[0][0], t1 = Math.max(now, t0 + 1);
+    let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+    if (hi === lo) { hi += hi * 0.02 || 1; lo -= lo * 0.02 || 1; }
+    const W = 340, H = 170, L = 6, R = 6, T = 14, B = 22;
+    const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R);
+    const y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+    let path = `M${x(pts[0][0]).toFixed(1)},${y(pts[0][1]).toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) path += ` H${x(pts[i][0]).toFixed(1)} V${y(pts[i][1]).toFixed(1)}`;
+    const area = path + ` V${H - B} H${x(pts[0][0]).toFixed(1)} Z`;
+    const dropped = pts[pts.length - 1][1] < pts[0][1];
+    const color = dropped ? 'var(--green)' : pts[pts.length - 1][1] > pts[0][1] ? 'var(--red)' : 'var(--btn)';
+    const days = Math.max(1, Math.round((now - t0) / 86400000));
+    el.innerHTML = `<div class="ttl"><span>Price history · ${days} day${days === 1 ? '' : 's'}</span><span>${money(lo)} … ${money(hi)}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="svg">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+        <line x1="${L}" x2="${W - R}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <line x1="${L}" x2="${W - R}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <path d="${area}" fill="url(#g)"/>
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        <line id="cur" y1="${T}" y2="${H - B}" stroke="var(--hint)" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/>
+        <text x="${L}" y="${H - 6}" fill="var(--hint)" font-size="11">${fmtDay(t0)}</text>
+        <text x="${W - R}" y="${H - 6}" fill="var(--hint)" font-size="11" text-anchor="end">Now</text>
+      </svg><div class="tip" id="tip"></div>`;
+    const svg = el.querySelector('svg'), tip = el.querySelector('#tip'), curl = el.querySelector('#cur');
+    const at = (t) => { let v = pts[0][1], when = pts[0][0]; for (const p of pts) { if (p[0] <= t) { v = p[1]; when = p[0]; } } return [when, v]; };
+    const move = (clientX) => {
+      const r = svg.getBoundingClientRect();
+      const fx = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+      const t = t0 + fx * (t1 - t0);
+      const [when, v] = at(t);
+      curl.setAttribute('x1', L + fx * (W - L - R)); curl.setAttribute('x2', L + fx * (W - L - R)); curl.style.display = '';
+      tip.style.display = 'block';
+      tip.innerHTML = `<b>${money(v)}</b> ${esc(unit(cur))} · since ${fmtDay(when)}`;
+      const tw = tip.offsetWidth; tip.style.left = Math.min(r.width - tw, Math.max(0, fx * r.width - tw / 2)) + 6 + 'px';
+    };
+    const hide = () => { tip.style.display = 'none'; curl.style.display = 'none'; };
+    svg.addEventListener('pointermove', e => move(e.clientX));
+    svg.addEventListener('pointerdown', e => move(e.clientX));
+    svg.addEventListener('pointerleave', hide);
+  }
+
+  // ---------------------------------------------------------------- events
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; haptic(); S.scope = b.dataset.k; render(); window.scrollTo(0, 0); });
+  $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; haptic();
+    S.avail = b.dataset.v; [...$('seg').children].forEach(x => x.classList.toggle('on', x === b)); render(); });
+  $('sort').addEventListener('change', e => { S.sort = e.target.value; localStorage.setItem('pm.sort', S.sort); render(); });
+  let qt; $('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim(); render(); }, 120); });
+  $('list').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openProduct(+c.dataset.id); });
+  if (tg) tg.BackButton.onClick(closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+  async function load() {
+    if (!initData && !demo) {
+      $('list').innerHTML = '<div class="empty"><b>Open this from Telegram</b>Tap 📦 Products next to the message box in the Price Monitor bot, or send /app.</div>';
+      return;
+    }
+    try {
+      const r = await api('api/products');
+      S.all = r.products; S.imgKey = r.imgKey; S.user = r.user; S.maxMarkup = r.maxMarkup;
+      if (!S.sort) S.sort = r.sort || 'ID_DESC';
+      const deep = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
+      if (deep === 'deals') S.scope = 'deals';
+      render();
+    } catch (e) {
+      $('list').innerHTML = `<div class="empty"><b>Could not load your products</b>${esc(e.message)}</div>`;
+    }
+  }
+
+  // ---------------------------------------------------------------- demo data (?demo, outside Telegram)
+  function demoApi(path) {
+    const svg = (emoji, bg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><text x="50" y="64" font-size="46" text-anchor="middle">${emoji}</text></svg>`);
+    const day = 86400000, now = Date.now();
+    const P = [
+      { id: 121, title: 'Samsung Galaxy A55 5G 8/256 GB', variant: 'Navy', shop: 'uzum.uz', shopName: 'Uzum Market', price: 4299000, addedPrice: 4799000, nasiya: 1433000, nasiyaTotal: 4299000, dealMarkup: 0, e: '📱', bg: '#e8f0ff' },
+      { id: 118, title: 'Apple AirPods Pro 2 USB-C', shop: 'uzum.uz', shopName: 'Uzum Market', price: 2890000, addedPrice: 2790000, nasiya: 1078000, nasiyaTotal: 3234000, e: '🎧', bg: '#f3f3f3' },
+      { id: 115, title: "Suv idish, sport suv idish, fitnes uchun mo'ljallangan, tasmali", variant: 'Siren rang', shop: 'uzum.uz', shopName: 'Uzum Market', price: 299000, addedPrice: 299000, nasiya: 99667, nasiyaTotal: 299000, dealMarkup: 0, e: '🥤', bg: '#e9fbff' },
+      { id: 96, title: 'La Roche-Posay Effaclar Duo+ 40 ml', shop: 'mcosmetic.uz', shopName: 'mcosmetic.uz', price: 245000, addedPrice: 265000, e: '🧴', bg: '#fff4ec' },
+      { id: 52, title: 'CeraVe Hydrating Cleanser 236 ml', shop: 'mcosmetic.uz', shopName: 'mcosmetic.uz', price: 189000, addedPrice: 189000, availability: 'OUT_OF_STOCK', e: '🫧', bg: '#eef6ff' },
+      { id: 19, title: 'Cyberpunk 2077', shop: 'store.steampowered.com', shopName: 'store.steampowered.com', price: 189000, addedPrice: 379000, e: '🎮', bg: '#e7e9ff' },
+      { id: 11, title: 'Teddy karkassiz divan-krovat', variant: 'Pushti', shop: 'uzum.uz', shopName: 'Uzum Market', price: 1450000, addedPrice: 1450000, nasiya: 501000, nasiyaTotal: 1503000, dealMarkup: 3.7, e: '🛋', bg: '#ffeef5' },
+      { id: 4, title: 'Xiaomi Redmi Note 13 Pro 8/256 GB', variant: 'Black', shop: 'uzum.uz', shopName: 'Uzum Market', price: 3650000, addedPrice: 3500000, nasiya: 1363000, nasiyaTotal: 4089000, failing: true, e: '📲', bg: '#f0f0f0' },
+    ].map(p => Object.assign({ availability: 'IN_STOCK', enabled: true, failing: false, hasImage: true, currency: 'UZS',
+      url: 'https://' + p.shop + '/', checkedAt: now - 3 * 60000, demoImg: svg(p.e, p.bg) }, p));
+    if (path === 'api/products') return Promise.resolve({ products: P, imgKey: '', user: 1, maxMarkup: 5, sort: 'ID_DESC' });
+    const p = P.find(x => 'api/product/' + x.id === path);
+    const hist = [[now - 40 * day, p.addedPrice], [now - 21 * day, p.addedPrice * 1.08], [now - 9 * day, (p.addedPrice + p.price) / 2], [now - 2 * day, p.price]];
+    return Promise.resolve(Object.assign({}, p, { min30: Math.min(p.price, p.addedPrice), max30: Math.max(p.price, p.addedPrice) * 1.08, history: hist,
+      checks: [0, 1, 2, 3, 4].map(i => ({ at: now - i * 300000, status: i === 2 ? 'FAILED' : 'OK', amount: i === 2 ? null : p.price, error: i === 2 ? 'TIMEOUT' : undefined })) }));
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

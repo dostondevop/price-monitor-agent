@@ -1,0 +1,55 @@
+# Built-in defaults. Override in %LOCALAPPDATA%\PriceMonitor\application.yml or via environment / .env.
+# Nothing personal belongs in this file.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+    lazy-initialization: false
+  jmx:
+    enabled: false
+  # SQLite file in the data dir. The URL is set by PriceMonitorApplication (data\pricemonitor.db) with:
+  # WAL journal, foreign keys on, 10 s busy timeout, IMMEDIATE transactions (no write-upgrade deadlocks).
+  datasource:
+    hikari:
+      pool-name: pm
+      maximum-pool-size: 2
+      minimum-idle: 1
+      connection-timeout: 15000
+      idle-timeout: 0
+      max-lifetime: 0
+      register-mbeans: false
+
+pm:
+  data-dir: ${PRICE_MONITOR_DATA_DIR:}
+  telegram:
+    token: ${TELEGRAM_BOT_TOKEN:}
+    allowed-user-ids: ${TELEGRAM_ALLOWED_USER_IDS:}
+  interval-minutes: ${PRICE_MONITOR_INTERVAL_MINUTES:5}
+  adaptive-interval: ${PRICE_MONITOR_ADAPTIVE_INTERVAL:false}
+  max-concurrent-fetches: ${PRICE_MONITOR_MAX_CONCURRENT_FETCHES:2}
+  request-timeout-seconds: ${PRICE_MONITOR_REQUEST_TIMEOUT_SECONDS:30}
+  max-response-bytes: ${PRICE_MONITOR_MAX_RESPONSE_BYTES:2097152}
+  digest-coalesce-minutes: ${PRICE_MONITOR_DIGEST_COALESCE_MINUTES:10}
+  quiet-hours: ${PRICE_MONITOR_QUIET_HOURS:off}
+  timezone: ${PRICE_MONITOR_TIMEZONE:Asia/Tashkent}
+  sanity-drop-percent: ${PRICE_MONITOR_SANITY_DROP_PERCENT:40}
+  # 3-month nasiya costing at most this % more than cash is a "good deal" message (Uzum usually charges ~12%)
+  nasiya-deal-max-markup-percent: ${PRICE_MONITOR_NASIYA_DEAL_MAX_MARKUP:5}
+  healthcheck-url: ${PRICE_MONITOR_HEALTHCHECK_URL:}
+  reference-follow-increases: false
+  domain-min-interval-sec: 20
+  back-online-notice: true
+  retention-full-days: 90
+  retention-daily-days: 730
+  allowed-ports: ""
+  # Telegram Mini App: a small web server on 127.0.0.1, published through a Cloudflare tunnel (Telegram needs https)
+  webapp-port: ${PRICE_MONITOR_WEBAPP_PORT:8787}
+  webapp-url: ${PRICE_MONITOR_WEBAPP_URL:}
+  webapp-tunnel: ${PRICE_MONITOR_WEBAPP_TUNNEL:true}
+  cloudflared-path: ${PRICE_MONITOR_CLOUDFLARED:}
+
+logging:
+  level:
+    root: INFO
+    com.zaxxer.hikari: WARN
+    org.springframework: WARN

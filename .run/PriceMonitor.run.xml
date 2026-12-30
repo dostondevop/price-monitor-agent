@@ -1,0 +1,39 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="PriceMonitor" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="uz.pricemonitor.PriceMonitorApplication" />
+    <module name="price-monitor" />
+    <option name="VM_PARAMETERS" value="-Xms32m -Xmx128m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=128m -Djava.awt.headless=true" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+  <configuration default="false" name="LinkProbe" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="uz.pricemonitor.extract.LinkProbe" />
+    <module name="price-monitor" />
+    <option name="PROGRAM_PARAMETERS" value="&quot;https://uzum.uz/product/2976151?skuId=10975379&quot;" />
+    <option name="VM_PARAMETERS" value="-Xmx128m -Djava.awt.headless=true -Dstdout.encoding=UTF-8" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+  <configuration default="false" name="BotAvatar" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="uz.pricemonitor.render.BotAvatar" />
+    <module name="price-monitor" />
+    <option name="VM_PARAMETERS" value="-Xmx128m -Djava.awt.headless=true" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+  <configuration default="false" name="CardPreview" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="uz.pricemonitor.render.CardPreview" />
+    <module name="price-monitor" />
+    <option name="VM_PARAMETERS" value="-Xmx128m -Djava.awt.headless=true" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

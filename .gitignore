@@ -1,0 +1,15 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+*.dump
+logs/
+data/
+target/
+preview/
+.idea/
+*.iml
+out/
+# Java crash reports: they contain details about the PC
+hs_err_pid*.log
+replay_pid*.log
